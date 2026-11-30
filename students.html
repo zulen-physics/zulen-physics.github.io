@@ -133,7 +133,24 @@
     }
 
     /* تنسيق الطباعة وتوليد PDF للتجربة العلمية */
+    #experiment-pdf-report {
+      display: none;
+    }
+
     @media print {
+      body:has(> #experiment-pdf-report) > :not(#experiment-pdf-report) {
+        display: none !important;
+      }
+      #experiment-pdf-report {
+        display: block;
+      }
+      #experiment-pdf-report tr {
+        break-inside: avoid;
+      }
+      #experiment-pdf-report thead {
+        display: table-header-group;
+      }
+
       body {
         background: #FFFFFF !important;
         background-image: none !important;
@@ -1801,22 +1818,30 @@
 
       const safeFileName = `تقرير-تجربة-${exp.title.replace(/[\\/:*?"<>|؟]/g, '').trim().slice(0, 40)}.pdf`;
 
-      if (typeof html2pdf !== 'undefined') {
+      const printReport = () => {
+        document.getElementById('experiment-pdf-report')?.remove();
+        reportContainer.id = 'experiment-pdf-report';
+        document.body.appendChild(reportContainer);
+        window.print();
+      };
+
+      // Use the system PDF preview on iOS, including iPads in desktop mode.
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!isIOS && typeof html2pdf !== 'undefined') {
         showToast('جاري توليد وتحميل ملف التقرير PDF...', 'info');
         const opt = {
           margin: 8,
           filename: safeFileName,
           image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true },
+          html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
         html2pdf().set(opt).from(reportContainer).save().then(() => {
           showToast('تم تحميل ملف التجربة بصيغة PDF بنجاح!', 'success');
-        }).catch(() => {
-          window.print();
-        });
+        }).catch(printReport);
       } else {
-        window.print();
+        printReport();
       }
     }
 
